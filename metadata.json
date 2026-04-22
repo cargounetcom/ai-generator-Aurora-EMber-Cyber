@@ -1,0 +1,13 @@
+{
+  "name": "AetherStudio",
+  "description": "Ethereal Architect platform for AI-driven design synthesis, Figma bridging, and marketing orchestration.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "Headless AI Synthesis",
+    "WooCommerce API Orchestration",
+    "Neural License Management"
+  ]
+}

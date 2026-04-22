@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Private profile for neural designers and foundry administrators.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "tester", "vendor"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
+    "Project": {
+      "title": "Neural Project",
+      "description": "Design container for AI synthesis and architectural weights.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "deploying", "idle"] },
+        "latency": { "type": "string" },
+        "components": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "status"]
+    },
+    "SynthesisResult": {
+      "title": "Synthesis Result",
+      "description": "Output of the AI Builder neural stage.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "architecture": {
+          "type": "object",
+          "properties": {
+            "layout": { "type": "string" },
+            "elements": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "tokens": {
+          "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "density": { "type": "string" },
+            "motion": { "type": "string" },
+            "fontFamily": { "type": "string" },
+            "gradient": { "type": "string" }
+          }
+        },
+        "codeSnippet": { "type": "string" },
+        "projectId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "projectId", "authorId"]
+    },
+    "License": {
+      "title": "Foundry License",
+      "description": "Domain-level authorization for headless design tokens.",
+      "type": "object",
+      "properties": {
+        "licenseKey": { "type": "string" },
+        "domain": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "expired", "pending"] },
+        "plan": { "type": "string" },
+        "expiry": { "type": "string" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["licenseKey", "domain", "status", "ownerId"]
+    },
+    "MarketItem": {
+      "title": "Marketplace Asset",
+      "description": "Neural templates and plugins available for cross-platform deployment.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "platform": { "type": "string" },
+        "price": { "type": "string" },
+        "description": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "authorId": { "type": "string" }
+      },
+      "required": ["title", "platform", "authorId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Private user metadata and role assignments."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Design projects created by users."
+    },
+    "/synthesis_results/{resultId}": {
+      "schema": "SynthesisResult",
+      "description": "Historical AI generations linked to projects."
+    },
+    "/licenses/{licenseId}": {
+      "schema": "License",
+      "description": "Domain authorization records."
+    },
+    "/market_items/{itemId}": {
+      "schema": "MarketItem",
+      "description": "Public marketplace listings."
+    }
+  }
+}

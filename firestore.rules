@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- Global Denial ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitives ---
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // --- Entity Validation Helpers ---
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'role']) &&
+             data.email is string && data.email.size() <= 200 &&
+             data.role in ['admin', 'tester', 'vendor'];
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'status']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.ownerId == request.auth.uid &&
+             data.status in ['active', 'deploying', 'idle'];
+    }
+
+    function isValidSynthesis(data) {
+      return data.keys().hasAll(['name', 'projectId', 'authorId']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.authorId == request.auth.uid &&
+             isValidId(data.projectId);
+    }
+
+    function isValidLicense(data) {
+      return data.keys().hasAll(['licenseKey', 'domain', 'status', 'ownerId']) &&
+             data.licenseKey is string && data.licenseKey.size() <= 64 &&
+             data.domain is string && data.domain.size() <= 255 &&
+             data.ownerId == request.auth.uid;
+    }
+
+    // --- Collection Routes ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUser(incoming()) && 
+                    // Prevent users from escalating their own role
+                    (isAdmin() || incoming().role == existing().role);
+    }
+
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidProject(incoming());
+      allow update: if isSignedIn() && (isOwner(existing().ownerId) || isAdmin()) && isValidProject(incoming());
+      allow delete: if isSignedIn() && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /synthesis_results/{resultId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidSynthesis(incoming());
+      allow update: if isSignedIn() && (isOwner(existing().authorId) || isAdmin()) && isValidSynthesis(incoming());
+      allow delete: if isSignedIn() && (isOwner(existing().authorId) || isAdmin());
+    }
+
+    match /licenses/{licenseId} {
+      // Licenses are strictly owner-only or admin
+      allow read: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isAdmin(); // Only admins can issue licenses
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /market_items/{itemId} {
+      allow read: if true; // Public access
+      allow create: if isSignedIn() && (incoming().authorId == request.auth.uid);
+      allow update: if isSignedIn() && (existing().authorId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && (existing().authorId == request.auth.uid || isAdmin());
+    }
+  }
+}
